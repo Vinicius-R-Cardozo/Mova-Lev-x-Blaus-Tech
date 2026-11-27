@@ -24,6 +24,8 @@ const PAY: Record<OrderEmailData["paymentMethod"], string> = { PIX: "Pix", CARTA
 
 export function orderConfirmationEmail(d: OrderEmailData) {
   const first = d.customerName.split(" ")[0] ?? d.customerName;
+  // Igual à página de confirmação: o desconto do Pix aparece como linha e o Total é o valor a pagar.
+  const pixDiscountCents = d.paymentMethod === "PIX" ? Math.max(0, d.totalCents - d.payableCents) : 0;
   const row = (label: string, value: string, color = "#1A1A1A") =>
     `<tr><td style="padding:4px 0;color:${color}">${label}</td><td style="padding:4px 0;text-align:right;color:${color}">${value}</td></tr>`;
 
@@ -45,8 +47,9 @@ ${row("Subtotal", formatBRL(d.subtotalCents))}
 ${d.progressiveDiscountCents ? row(`Desconto progressivo (${d.progressivePercent}%)`, formatBRL(-d.progressiveDiscountCents), "#4C5A39") : ""}
 ${d.couponDiscountCents ? row(`Cupom ${esc(d.couponCode ?? "")}`, formatBRL(-d.couponDiscountCents), "#4C5A39") : ""}
 ${row(`Frete · ${esc(d.shippingLabel)}`, d.shippingCents ? formatBRL(d.shippingCents) : "Grátis")}
-<tr><td style="padding:12px 0 0;font-size:20px">Total</td><td style="padding:12px 0 0;font-size:20px;text-align:right">${formatBRL(d.totalCents)}</td></tr>
-<tr><td colspan="2" style="padding:4px 0 0;font-size:13px;color:#5E564D">Pagamento: ${PAY[d.paymentMethod]} · ${d.paymentMethod === "PIX" ? `${formatBRL(d.payableCents)} no Pix` : d.paymentMethod === "CARTAO" ? installmentLabel(d.totalCents, d.installments) : formatBRL(d.payableCents)}</td></tr>
+${pixDiscountCents ? row("Desconto no Pix", formatBRL(-pixDiscountCents), "#4C5A39") : ""}
+<tr><td style="padding:12px 0 0;font-size:20px">Total</td><td style="padding:12px 0 0;font-size:20px;text-align:right">${formatBRL(d.payableCents)}</td></tr>
+<tr><td colspan="2" style="padding:4px 0 0;font-size:13px;color:#5E564D">Pagamento: ${PAY[d.paymentMethod]}${d.paymentMethod === "CARTAO" ? ` · ${installmentLabel(d.totalCents, d.installments)}` : ""}</td></tr>
 </table></td></tr>
 <tr><td style="padding:8px 32px 24px"><a href="${d.orderUrl}" style="display:inline-block;background:#4C5A39;color:#F6F3EC;text-decoration:none;font-size:12px;letter-spacing:.2em;padding:16px 28px">VER MEU PEDIDO</a></td></tr>
 <tr><td style="padding:0 32px 32px;font-size:15px;line-height:1.6;color:#3D3832">Obrigada por escolher a MOVA LEV. Que ela acompanhe cada movimento seu.</td></tr>
@@ -57,7 +60,8 @@ ${row(`Frete · ${esc(d.shippingLabel)}`, d.shippingCents ? formatBRL(d.shipping
     `Pedido #${d.number} — aguardando pagamento`,
     `${first}, recebemos o seu pedido. Ele já está sendo preparado aqui, com todo o cuidado.`,
     ...d.items.map((i) => `- ${i.productName} (${i.colorName}, ${i.size}) ${i.quantity}× ${formatBRL(i.unitPriceCents * i.quantity)}`),
-    `Total: ${formatBRL(d.totalCents)}`,
+    ...(pixDiscountCents ? [`Desconto no Pix: ${formatBRL(-pixDiscountCents)}`] : []),
+    `Total: ${formatBRL(d.payableCents)} (${PAY[d.paymentMethod]})`,
     `Acompanhe: ${d.orderUrl}`,
     "",
     "Obrigada por escolher a MOVA LEV. Que ela acompanhe cada movimento seu.",
