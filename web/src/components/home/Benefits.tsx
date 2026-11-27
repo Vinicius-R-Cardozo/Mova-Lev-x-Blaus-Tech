@@ -15,7 +15,7 @@ export async function Benefits() {
         {site.benefits.map((b, i) => {
           const Icon = ICONS[b.icon];
           return (
-            <li key={i} data-reveal className="flex items-center gap-4">
+            <li key={i} data-reveal suppressHydrationWarning className="flex items-center gap-4">
               <Icon className="shrink-0 text-oliva" />
               <p className="text-[15px] leading-snug">
                 <span className="block font-normal">{fillPlaceholders(b.title, values)}</span>

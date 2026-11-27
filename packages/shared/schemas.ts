@@ -53,12 +53,12 @@ export const UFS = [
 
 export const addressSchema = z.object({
   cep: cepSchema,
-  street: z.string().trim().min(2).max(160),
-  number: z.string().trim().min(1).max(20),
-  complement: z.string().trim().max(80).optional().default(""),
-  district: z.string().trim().min(2).max(80),
-  city: z.string().trim().min(2).max(80),
-  uf: z.enum(UFS),
+  street: z.string().trim().min(2, "Informe a rua").max(160, "Rua muito longa"),
+  number: z.string().trim().min(1, "Informe o número").max(20, "Número muito longo"),
+  complement: z.string().trim().max(80, "Complemento muito longo").optional().default(""),
+  district: z.string().trim().min(2, "Informe o bairro").max(80, "Bairro muito longo"),
+  city: z.string().trim().min(2, "Informe a cidade").max(80, "Cidade muito longa"),
+  uf: z.enum(UFS, "Escolha a UF"),
 });
 export type AddressInput = z.infer<typeof addressSchema>;
 

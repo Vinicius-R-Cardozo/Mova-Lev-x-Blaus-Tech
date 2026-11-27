@@ -21,13 +21,13 @@ export function Footer({ footer, store, fill }: { footer: SiteContent["footer"];
     <footer className="border-t border-linha">
       <div className="container-site pt-16 md:pt-20">
         <div className="grid gap-12 lg:grid-cols-[minmax(0,640px)_1fr] lg:gap-12">
-          <div data-reveal>
+          <div data-reveal suppressHydrationWarning>
             {title && <h2 className="text-h3-sm md:text-[38px] md:leading-tight">{title}</h2>}
             <NewsletterForm />
           </div>
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
             {footer.columns.map((col) => (
-              <nav key={col.title} aria-label={col.title} data-reveal>
+              <nav key={col.title} aria-label={col.title} data-reveal suppressHydrationWarning>
                 <h3 className="label-sm font-sans font-medium">{col.title}</h3>
                 <ul className="mt-2">
                   {col.links.map((l) => (
@@ -49,7 +49,7 @@ export function Footer({ footer, store, fill }: { footer: SiteContent["footer"];
           </div>
         </div>
 
-        <div data-reveal className="mt-12 text-areia md:mt-14">
+        <div data-reveal suppressHydrationWarning className="mt-12 text-areia md:mt-14">
           <BrandMark variant="completa" decorative className="block w-full" />
         </div>
 

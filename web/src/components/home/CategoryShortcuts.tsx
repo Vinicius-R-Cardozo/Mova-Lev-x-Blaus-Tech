@@ -9,7 +9,7 @@ export function CategoryShortcuts({ categories }: { categories: CategoryDTO[] })
     <section aria-label="Categorias" className="container-site pt-10 md:pt-16">
       <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 lg:grid-cols-6">
         {categories.map((c) => (
-          <li key={c.slug} data-reveal className="w-[42%] shrink-0 snap-start sm:w-[30%] md:w-auto">
+          <li key={c.slug} data-reveal suppressHydrationWarning className="w-[42%] shrink-0 snap-start sm:w-[30%] md:w-auto">
             <Link href={`/colecao/${c.slug}`} className="group flex aspect-[3/4] flex-col">
               <span className="relative flex flex-1 items-center justify-center overflow-hidden" style={{ backgroundColor: c.tone }}>
                 {c.bannerUrl ? (

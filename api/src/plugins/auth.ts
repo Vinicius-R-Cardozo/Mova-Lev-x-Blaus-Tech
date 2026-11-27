@@ -46,21 +46,33 @@ async function verify(token: string): Promise<JWTPayload> {
 export async function optionalAuth(req: FastifyRequest): Promise<void> {
   const auth = req.headers.authorization;
   if (!auth?.startsWith("Bearer ")) return;
+  let payload: JWTPayload;
   try {
-    const payload = await verify(auth.slice(7));
-    const id = payload.sub;
-    const email = typeof payload.email === "string" ? payload.email.toLowerCase() : undefined;
-    if (!id || !email) return;
-    // Garante o perfil (primeiro acesso após o login).
-    const profile = await prisma.profile.upsert({
-      where: { id },
-      create: { id, email },
-      update: {},
-      select: { role: true },
-    });
-    req.user = { id, email, role: profile.role, aal: typeof payload.aal === "string" ? payload.aal : null, authTime: authTimeOf(payload) };
+    payload = await verify(auth.slice(7));
   } catch (err) {
     req.log.debug({ err }, "JWT inválido");
+    return;
+  }
+  const id = payload.sub;
+  const email = typeof payload.email === "string" ? payload.email.toLowerCase() : undefined;
+  if (!id || !email) return;
+  const role = await ensureProfile(id, email);
+  req.user = { id, email, role, aal: typeof payload.aal === "string" ? payload.aal : null, authTime: authTimeOf(payload) };
+}
+
+/**
+ * Garante o perfil (primeiro acesso após o login). Logo depois do login o site dispara
+ * várias chamadas em paralelo; o upsert do Prisma não é atômico, então as que perdem a
+ * corrida recebem P2002 — aí o perfil já existe e basta lê-lo.
+ */
+async function ensureProfile(id: string, email: string): Promise<Role> {
+  try {
+    const profile = await prisma.profile.upsert({ where: { id }, create: { id, email }, update: {}, select: { role: true } });
+    return profile.role;
+  } catch (err) {
+    if ((err as { code?: string }).code !== "P2002") throw err;
+    const profile = await prisma.profile.findUniqueOrThrow({ where: { id }, select: { role: true } });
+    return profile.role;
   }
 }
 

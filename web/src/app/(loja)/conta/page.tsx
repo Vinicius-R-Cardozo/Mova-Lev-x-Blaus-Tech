@@ -19,7 +19,18 @@ export default function PedidosPage() {
   const [orders, setOrders] = useState<OrderSummaryDTO[] | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
-    apiFetch<OrderSummaryDTO[]>("/me/orders").then(setOrders).catch(() => setError(true));
+    // apiFetch muda quando a sessão é renovada: vale só a resposta mais recente.
+    let current = true;
+    apiFetch<OrderSummaryDTO[]>("/me/orders")
+      .then((list) => {
+        if (!current) return;
+        setOrders(list);
+        setError(false);
+      })
+      .catch(() => current && setError(true));
+    return () => {
+      current = false;
+    };
   }, [apiFetch]);
 
   return (

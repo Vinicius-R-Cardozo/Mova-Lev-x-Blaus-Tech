@@ -14,7 +14,18 @@ export default function PedidoPage() {
   const [o, setO] = useState<OrderDTO | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
-    apiFetch<OrderDTO>(`/orders/${id}`).then(setO).catch(() => setError(true));
+    // apiFetch muda quando a sessão é renovada: vale só a resposta mais recente.
+    let current = true;
+    apiFetch<OrderDTO>(`/orders/${id}`)
+      .then((order) => {
+        if (!current) return;
+        setO(order);
+        setError(false);
+      })
+      .catch(() => current && setError(true));
+    return () => {
+      current = false;
+    };
   }, [apiFetch, id]);
 
   if (error) return <p className="text-erro">Pedido não encontrado.</p>;

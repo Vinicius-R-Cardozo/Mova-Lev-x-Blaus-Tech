@@ -103,7 +103,7 @@ export function CategoryResults({ slug, initial }: { slug: string; initial: Cate
         ) : (
           <ul className="mt-6 grid grid-cols-2 gap-x-3 gap-y-10 md:mt-6 lg:grid-cols-3 lg:gap-x-4 lg:gap-y-12">
             {items.map((p, i) => (
-              <li key={`${p.id}-${p.color.slug}`} data-reveal>
+              <li key={`${p.id}-${p.color.slug}`} data-reveal suppressHydrationWarning>
                 <ProductCard product={p} variant="grid" priority={i < 3} />
               </li>
             ))}
