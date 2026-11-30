@@ -5,6 +5,7 @@ import { env } from "../env";
 import { prisma } from "../lib/prisma";
 import { supabaseAdmin } from "../lib/supabase";
 import { audit } from "../lib/audit";
+import { clientIp } from "../lib/clientIp";
 import { isStaff, requireStaff } from "../plugins/auth";
 
 /** Bloqueio por força bruta: 5 erros por e-mail ou 20 por IP em 15 minutos. */
@@ -27,12 +28,12 @@ export async function adminAuthRoutes(app: FastifyInstance) {
     const from = lastOk && lastOk.createdAt > since ? lastOk.createdAt : since;
     const [failsEmail, failsIp] = await Promise.all([
       prisma.loginAttempt.findMany({ where: { email, success: false, createdAt: { gt: from } }, orderBy: { createdAt: "asc" }, select: { createdAt: true } }),
-      prisma.loginAttempt.count({ where: { ip: req.ip, success: false, createdAt: { gt: since } } }),
+      prisma.loginAttempt.count({ where: { ip: clientIp(req), success: false, createdAt: { gt: since } } }),
     ]);
     if (failsEmail.length >= MAX_FAILS_EMAIL || failsIp >= MAX_FAILS_IP) {
       const oldest = failsEmail[Math.max(0, failsEmail.length - MAX_FAILS_EMAIL)]?.createdAt ?? new Date();
       const minutes = Math.max(1, Math.ceil((oldest.getTime() + WINDOW_MIN * 60_000 - Date.now()) / 60_000));
-      req.log.warn({ email, ip: req.ip }, "login do painel bloqueado por excesso de tentativas");
+      req.log.warn({ email, ip: clientIp(req) }, "login do painel bloqueado por excesso de tentativas");
       return reply.code(429).send({ error: "bloqueado", message: `Muitas tentativas. Tente de novo em ${minutes} min ou redefina a senha.` });
     }
 
@@ -40,7 +41,7 @@ export async function adminAuthRoutes(app: FastifyInstance) {
     const client = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data, error } = await client.auth.signInWithPassword({ email, password });
     const fail = async (message = GENERIC, code = 401) => {
-      await prisma.loginAttempt.create({ data: { email, ip: req.ip, success: false } });
+      await prisma.loginAttempt.create({ data: { email, ip: clientIp(req), success: false } });
       return reply.code(code).send({ error: "credenciais", message });
     };
     if (error || !data.session || !data.user) {
@@ -69,7 +70,7 @@ export async function adminAuthRoutes(app: FastifyInstance) {
     }
 
     await prisma.$transaction([
-      prisma.loginAttempt.create({ data: { email, ip: req.ip, success: true } }),
+      prisma.loginAttempt.create({ data: { email, ip: clientIp(req), success: true } }),
       prisma.profile.update({ where: { id: data.user.id }, data: { lastAdminLoginAt: new Date() } }),
     ]);
     req.user = { id: data.user.id, email, role: profile.role, aal: "aal1", authTime: Math.floor(Date.now() / 1000) };

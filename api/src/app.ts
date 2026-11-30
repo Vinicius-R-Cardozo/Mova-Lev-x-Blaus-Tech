@@ -4,6 +4,7 @@ import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
 import { ZodError } from "zod";
 import { env } from "./env";
+import { clientIp } from "./lib/clientIp";
 import { healthRoutes } from "./routes/health";
 import { meRoutes } from "./routes/me";
 import { catalogRoutes } from "./routes/catalog";
@@ -21,7 +22,9 @@ const LOCALHOST = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 export async function buildApp() {
   const app = Fastify({
     logger: { level: env.NODE_ENV === "production" ? "info" : "debug" },
-    trustProxy: true, // Render fica atrás de proxy: IP real vem do X-Forwarded-For.
+    // Não confiar no X-Forwarded-For: o Render não limpa o valor mandado pelo cliente.
+    // O IP real vem de clientIp() (CF-Connecting-IP em produção).
+    trustProxy: false,
     bodyLimit: 1_000_000,
   });
 
@@ -50,6 +53,7 @@ export async function buildApp() {
     global: true,
     max: 300,
     timeWindow: "1 minute",
+    keyGenerator: clientIp,
     errorResponseBuilder: (_req, ctx) => ({ statusCode: 429, code: "muitas_requisicoes", message: `Muitas tentativas seguidas. Tente de novo em ${Math.max(1, Math.ceil(ctx.ttl / 1000))} s.` }),
   });
 

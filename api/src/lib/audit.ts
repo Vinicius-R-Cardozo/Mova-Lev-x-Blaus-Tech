@@ -2,6 +2,7 @@ import type { FastifyRequest } from "fastify";
 import { Prisma } from "@prisma/client";
 import { formatBRL } from "@movalev/shared";
 import { prisma } from "./prisma";
+import { clientIp } from "./clientIp";
 
 export interface AuditEntry {
   /** Ex.: product.update, variant.stock, order.status, coupon.delete */
@@ -34,7 +35,7 @@ export async function audit(req: FastifyRequest, entry: AuditEntry): Promise<voi
         summary: entry.summary ?? null,
         before: json(entry.before),
         after: json(entry.after),
-        ip: req.ip,
+        ip: clientIp(req),
       },
     });
   } catch (err) {
