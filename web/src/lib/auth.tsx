@@ -39,7 +39,23 @@ export const getSupabase = () =>
 /** Há sessão salva? (cookie sb-<projeto>-auth-token do @supabase/ssr) */
 const hasSessionCookie = () => typeof document !== "undefined" && /(?:^|; )sb-[^=]+-auth-token(?:\.0)?=/.test(document.cookie);
 
-const safeNext = (next?: string) => (next && next.startsWith("/") && !next.startsWith("//") ? next : "/conta");
+/**
+ * Destino depois do login: só caminhos desta loja. Resolve como o navegador faria — assim
+ * "/\site.com", "/\t/site.com" e afins (que o navegador leria como outro site) caem no padrão.
+ */
+const safeNext = (next?: string | null) => {
+  if (!next || !next.startsWith("/")) return "/conta";
+  try {
+    const base = "https://loja.invalid";
+    const u = new URL(next, base);
+    const path = `${u.pathname}${u.search}${u.hash}`;
+    // "/..//site.com" vira "//site.com", que o navegador também leria como outro site.
+    if (u.origin === base && !path.startsWith("//")) return path;
+  } catch {
+    /* inválido */
+  }
+  return "/conta";
+};
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
